@@ -1,0 +1,8 @@
+#!/bin/sh
+mode=$(cat "$FAKE_DIR/whisper-mode" 2>/dev/null || echo ok)
+while [ $# -gt 0 ]; do
+  case "$1" in -of) of="$2"; shift;; esac
+  shift
+done
+[ "$mode" = fail ] && { echo "failed" >&2; exit 10; }
+printf ' Hello, this is a test.\n' > "$of.txt"

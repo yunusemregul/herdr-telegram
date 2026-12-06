@@ -1,0 +1,21 @@
+#!/usr/bin/env node
+const fs = require("fs");
+const dir = process.env.FAKE_DIR;
+const args = process.argv.slice(2);
+const pid = Number(fs.readFileSync(`${dir}/agent-pid`, "utf8"));
+const out = (result) => console.log(JSON.stringify({ result }));
+const agent = { terminal_id: "term1", pane_id: "p1", agent_status: "idle", workspace_id: "w0", tab_id: "tab1", name: "main", cwd: "/tmp", terminal_title_stripped: "" };
+const key = args.slice(0, 2).join(" ");
+if (key === "agent list") out({ agents: [agent, { ...agent, terminal_id: "term2", pane_id: "p2", agent_status: "working", workspace_id: "w1", name: "fix-double-charge" }] });
+else if (key === "agent get") out({ agent });
+else if (key === "pane process-info") out({ process_info: { shell_pid: 1, foreground_processes: [{ pid, argv0: "claude", name: "claude" }] } });
+else if (key === "agent prompt") {
+  fs.appendFileSync(`${dir}/prompts`, `${JSON.stringify(args[3])}\n`);
+  out({});
+} else if (key === "workspace list") out({ workspaces: [{ workspace_id: "w0", label: "manager" }, { workspace_id: "w1", label: "my-app" }] });
+else if (key === "tab list") out({ tabs: [{ tab_id: "tab2", label: "fix-double-charge" }] });
+else if (key === "pane list") out({ panes: [{ pane_id: "p1", workspace_id: "w0", tab_id: "tab1", agent_status: "idle" }, { pane_id: "p2", workspace_id: "w1", tab_id: "tab2", agent_status: "working" }] });
+else {
+  console.error(JSON.stringify({ error: { kind: "unknown", message: key } }));
+  process.exit(1);
+}
