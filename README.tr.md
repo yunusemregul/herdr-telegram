@@ -40,6 +40,69 @@ Diğer Herdr–Telegram köprüleri her durum değişikliğinde ya da her turda 
 
 Dinleyicinin kendi sabit mesajları (kurulum, bildirimler, Durum konusu) İngilizce ya da Türkçedir: `tg setup` sırasında ya da `tg language <en|tr>` ile seçilir. Ana agent her zaman senin yazdığın dilde cevap verir. Komutlar her zaman İngilizcedir.
 
+## Ajanınızla hızlı kurulum
+
+Bu istemlerden birini kendi kodlama agent'ına ver (örneğin Claude Code). Agent yerel adımları yapar ve bir insanın gerektiği her yerde durup sana sorar. Bot token'ına hiç dokunmaz.
+
+**A) Herdr zaten kurulu**
+
+```text
+Benim için herdr-telegram'ı kur: Herdr için bir Telegram köprüsü.
+Klonladıktan sonra (2. adım) depodaki README.tr.md dosyasını oku; ayrıntılar Kurulum, Günlük kullanım, Claude plan kullanımı ve Güvenlik notları bölümlerinde.
+Bir insanın gerektiği her yerde dur ve bana sor: Telegram girişi, bot token'ı, grubun ve izinlerinin oluşturulması, her indirme ya da kurulum ve Claude Code ayarlarındaki her değişiklik.
+
+1. Node.js 18 veya üstünün kurulu olduğunu kontrol et (node --version). Değilse bana söyle ve dur.
+2. https://github.com/yunusemregul/herdr-telegram.git deposunu ~/Projects/herdr-telegram içine klonla (başka bir klasör isteyip istemediğimi sor).
+3. Bağlantıları oluştur: mkdir -p ~/.claude/skills ~/.local/bin, sonra depo klasöründen
+   ln -s "$PWD/skill" ~/.claude/skills/telegram ve ln -s "$PWD/skill/tg.mjs" ~/.local/bin/tg.
+   `which tg` çalışıyor mu bak; ~/.local/bin PATH içinde değilse nasıl ekleyeceğimi söyle.
+4. @BotFather ile bot oluşturmamda (/newbot) ve bir Telegram grubu kurmamda bana yol göster:
+   Topics'i ÖNCE aç, botu yalnızca Manage Topics, Delete Messages ve Pin Messages yetkileriyle yönetici yap,
+   benim için "Remain anonymous" kapalı kalsın. Claude in Chrome'un varsa bu Telegram Web adımlarını kendin yapabilirsin.
+5. Bot token'ını asla okuma, yazma, kopyalama ya da saklama. `tg setup` komutunu ben kendi terminalimde çalıştırırım: dili seçerim (en ya da tr),
+   token'ı kendim yapıştırırım ve grubun Genel konusuna /link <kod> gönderirim. Bitti diyene kadar bekle.
+6. Dil sonra `tg language en` ya da `tg language tr` ile değiştirilebilir; hangisini istediğimi sor.
+7. Ana agent için ayrı bir Herdr alanı açmamı, ~/Projects/herdr-telegram/manager/ içinde `claude` başlatmamı
+   ve orada /telegram yazmamı söyle.
+8. İsteğe bağlı ses kurulumunu öner ve bir şey kurmadan ya da indirmeden önce sor:
+   brew install whisper-cpp ffmpeg, sonra large-v3-turbo modelinin indirilmesi ve SHA-256 kontrolü, tam olarak
+   README'nin 6. adımındaki gibi, sonra tg stop && tg start.
+9. İsteğe bağlı Claude kullanım satırını öner (`tg usage oauth`). Önce şunu açıkla: belgelenmemiş bir Anthropic uç noktasını
+   Claude Code oturum token'ımla kullanır, bozulabilir ve macOS bir Anahtar Zinciri izni sorabilir (Her Zaman İzin Ver). Varsayılan olarak kapalı.
+10. Bir testle bitir: Genel konusuna bir mesaj gönderirim ve ana agent cevap verir; Durum konusu etkin agent'ları gösterir.
+```
+
+**B) Herdr henüz kurulu değil**
+
+```text
+Benim için önce Herdr'i, sonra herdr-telegram'ı kur: Herdr için bir Telegram köprüsü.
+Önce Herdr: https://herdr.dev adresini aç ve işletim sistemim için resmi kurulum talimatlarını izle.
+Masaüstü uygulamasını (hc) mı yoksa TUI'yi (herdr) mi istediğimi sor. Kurulum komutu uydurma; kurmadan önce sor.
+`hc --version` ya da `herdr --version` ile doğrula. Sonra devam et:
+Klonladıktan sonra (2. adım) depodaki README.tr.md dosyasını oku; ayrıntılar Kurulum, Günlük kullanım, Claude plan kullanımı ve Güvenlik notları bölümlerinde.
+Bir insanın gerektiği her yerde dur ve bana sor: Telegram girişi, bot token'ı, grubun ve izinlerinin oluşturulması, her indirme ya da kurulum ve Claude Code ayarlarındaki her değişiklik.
+
+1. Node.js 18 veya üstünün kurulu olduğunu kontrol et (node --version). Değilse bana söyle ve dur.
+2. https://github.com/yunusemregul/herdr-telegram.git deposunu ~/Projects/herdr-telegram içine klonla (başka bir klasör isteyip istemediğimi sor).
+3. Bağlantıları oluştur: mkdir -p ~/.claude/skills ~/.local/bin, sonra depo klasöründen
+   ln -s "$PWD/skill" ~/.claude/skills/telegram ve ln -s "$PWD/skill/tg.mjs" ~/.local/bin/tg.
+   `which tg` çalışıyor mu bak; ~/.local/bin PATH içinde değilse nasıl ekleyeceğimi söyle.
+4. @BotFather ile bot oluşturmamda (/newbot) ve bir Telegram grubu kurmamda bana yol göster:
+   Topics'i ÖNCE aç, botu yalnızca Manage Topics, Delete Messages ve Pin Messages yetkileriyle yönetici yap,
+   benim için "Remain anonymous" kapalı kalsın. Claude in Chrome'un varsa bu Telegram Web adımlarını kendin yapabilirsin.
+5. Bot token'ını asla okuma, yazma, kopyalama ya da saklama. `tg setup` komutunu ben kendi terminalimde çalıştırırım: dili seçerim (en ya da tr),
+   token'ı kendim yapıştırırım ve grubun Genel konusuna /link <kod> gönderirim. Bitti diyene kadar bekle.
+6. Dil sonra `tg language en` ya da `tg language tr` ile değiştirilebilir; hangisini istediğimi sor.
+7. Ana agent için ayrı bir Herdr alanı açmamı, ~/Projects/herdr-telegram/manager/ içinde `claude` başlatmamı
+   ve orada /telegram yazmamı söyle.
+8. İsteğe bağlı ses kurulumunu öner ve bir şey kurmadan ya da indirmeden önce sor:
+   brew install whisper-cpp ffmpeg, sonra large-v3-turbo modelinin indirilmesi ve SHA-256 kontrolü, tam olarak
+   README'nin 6. adımındaki gibi, sonra tg stop && tg start.
+9. İsteğe bağlı Claude kullanım satırını öner (`tg usage oauth`). Önce şunu açıkla: belgelenmemiş bir Anthropic uç noktasını
+   Claude Code oturum token'ımla kullanır, bozulabilir ve macOS bir Anahtar Zinciri izni sorabilir (Her Zaman İzin Ver). Varsayılan olarak kapalı.
+10. Bir testle bitir: Genel konusuna bir mesaj gönderirim ve ana agent cevap verir; Durum konusu etkin agent'ları gösterir.
+```
+
 ## Gereksinimler
 
 - macOS (test edildi) ya da Linux
@@ -67,7 +130,7 @@ Başka bir programın kullanmadığı yeni bir bot kullan: aynı botun güncelle
 ### 3. Yükle
 
 ```bash
-git clone https://github.com/<kullanici-adin>/herdr-telegram.git ~/Projects/herdr-telegram
+git clone https://github.com/yunusemregul/herdr-telegram.git ~/Projects/herdr-telegram
 cd ~/Projects/herdr-telegram
 mkdir -p ~/.claude/skills ~/.local/bin
 ln -s "$PWD/skill" ~/.claude/skills/telegram

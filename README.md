@@ -40,6 +40,69 @@ Other Herdr and Telegram bridges post on every status change or turn. That is gr
 
 The listener's own fixed messages (setup, notices, the Status topic) are in English or Turkish: choose with `tg setup` or `tg language <en|tr>`. The main agent always answers in the language you write in. Commands are always English.
 
+## Quick setup with your agent
+
+Give one of these prompts to your own coding agent (for example Claude Code). It does the local steps and stops to ask you wherever a person is needed. It never touches your bot token.
+
+**A) You already have Herdr**
+
+```text
+Set up herdr-telegram for me: a Telegram bridge for Herdr.
+After cloning (step 2), read README.md in the repo; its Setup, Daily use, Claude plan usage and Security notes sections have the details.
+Stop and ask me wherever a person is needed: Telegram login, the bot token, creating the group and its permissions, any download or install, and any change to Claude Code settings.
+
+1. Check that Node.js 18 or newer is installed (node --version). If not, tell me and stop.
+2. Clone https://github.com/yunusemregul/herdr-telegram.git into ~/Projects/herdr-telegram (ask me if I want another folder).
+3. Create the links: mkdir -p ~/.claude/skills ~/.local/bin, then
+   ln -s "$PWD/skill" ~/.claude/skills/telegram and ln -s "$PWD/skill/tg.mjs" ~/.local/bin/tg (from the repo folder).
+   Check that `which tg` works; if ~/.local/bin is not on my PATH, tell me how to add it.
+4. Guide me through creating a bot with @BotFather (/newbot) and a Telegram group:
+   turn on Topics FIRST, add the bot as admin with only Manage Topics, Delete Messages and Pin Messages,
+   and keep "Remain anonymous" off for me. If you have Claude in Chrome, you may do these Telegram Web steps yourself.
+5. Never read, type, copy or store the bot token. I run `tg setup` in my own terminal: I choose the language (en or tr),
+   paste the token myself and send /link <code> in the group's General topic. Wait until I say it is done.
+6. The language can be changed later with `tg language en` or `tg language tr`; ask me which one I want.
+7. Tell me to create a dedicated Herdr space for the main agent, start `claude` in ~/Projects/herdr-telegram/manager/
+   and type /telegram there.
+8. Offer the optional voice setup and ask before installing or downloading anything:
+   brew install whisper-cpp ffmpeg, then the large-v3-turbo model download and its SHA-256 check exactly as in
+   README step 6, then tg stop && tg start.
+9. Offer the optional Claude usage line (`tg usage oauth`). Explain first that it uses an undocumented Anthropic endpoint
+   with my Claude Code login token, can break, and that macOS may show a Keychain prompt (Always Allow). Off by default.
+10. Finish with a test: I send a message in General and the main agent answers; the Status topic shows the active agents.
+```
+
+**B) You don't have Herdr yet**
+
+```text
+Set up Herdr and then herdr-telegram for me: a Telegram bridge for Herdr.
+First, Herdr: open https://herdr.dev and follow its official install instructions for my operating system.
+Ask me whether I want the desktop app (hc) or the TUI (herdr). Do not guess install commands; ask before installing.
+Verify with `hc --version` or `herdr --version`. Then continue:
+After cloning (step 2), read README.md in the repo; its Setup, Daily use, Claude plan usage and Security notes sections have the details.
+Stop and ask me wherever a person is needed: Telegram login, the bot token, creating the group and its permissions, any download or install, and any change to Claude Code settings.
+
+1. Check that Node.js 18 or newer is installed (node --version). If not, tell me and stop.
+2. Clone https://github.com/yunusemregul/herdr-telegram.git into ~/Projects/herdr-telegram (ask me if I want another folder).
+3. Create the links: mkdir -p ~/.claude/skills ~/.local/bin, then
+   ln -s "$PWD/skill" ~/.claude/skills/telegram and ln -s "$PWD/skill/tg.mjs" ~/.local/bin/tg (from the repo folder).
+   Check that `which tg` works; if ~/.local/bin is not on my PATH, tell me how to add it.
+4. Guide me through creating a bot with @BotFather (/newbot) and a Telegram group:
+   turn on Topics FIRST, add the bot as admin with only Manage Topics, Delete Messages and Pin Messages,
+   and keep "Remain anonymous" off for me. If you have Claude in Chrome, you may do these Telegram Web steps yourself.
+5. Never read, type, copy or store the bot token. I run `tg setup` in my own terminal: I choose the language (en or tr),
+   paste the token myself and send /link <code> in the group's General topic. Wait until I say it is done.
+6. The language can be changed later with `tg language en` or `tg language tr`; ask me which one I want.
+7. Tell me to create a dedicated Herdr space for the main agent, start `claude` in ~/Projects/herdr-telegram/manager/
+   and type /telegram there.
+8. Offer the optional voice setup and ask before installing or downloading anything:
+   brew install whisper-cpp ffmpeg, then the large-v3-turbo model download and its SHA-256 check exactly as in
+   README step 6, then tg stop && tg start.
+9. Offer the optional Claude usage line (`tg usage oauth`). Explain first that it uses an undocumented Anthropic endpoint
+   with my Claude Code login token, can break, and that macOS may show a Keychain prompt (Always Allow). Off by default.
+10. Finish with a test: I send a message in General and the main agent answers; the Status topic shows the active agents.
+```
+
 ## Requirements
 
 - macOS (tested) or Linux
@@ -67,7 +130,7 @@ Use a new bot that no other program uses: two programs cannot read the same bot'
 ### 3. Install
 
 ```bash
-git clone https://github.com/<your-user>/herdr-telegram.git ~/Projects/herdr-telegram
+git clone https://github.com/yunusemregul/herdr-telegram.git ~/Projects/herdr-telegram
 cd ~/Projects/herdr-telegram
 mkdir -p ~/.claude/skills ~/.local/bin
 ln -s "$PWD/skill" ~/.claude/skills/telegram
