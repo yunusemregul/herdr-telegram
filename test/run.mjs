@@ -76,7 +76,7 @@ async function stopListener() {
   }
 }
 
-function tg(args, { input = "", env = {} } = {}) {
+function tg(args, { input = "", env = {}, keepOpen = false } = {}) {
   return new Promise((resolve) => {
     const child = spawn(process.execPath, [TG, ...args], {
       env: { ...baseEnv(), HERDR_ENV: "1", HERDR_PANE_ID: "p1", HERDR_SOCKET_PATH: "/nonexistent", TG_BACKEND: "herdr", ...env },
@@ -86,8 +86,13 @@ function tg(args, { input = "", env = {} } = {}) {
     let stderr = "";
     child.stdout.on("data", (chunk) => { stdout += chunk; });
     child.stderr.on("data", (chunk) => { stderr += chunk; });
-    child.stdin.end(input);
-    child.on("close", (code) => resolve({ code, stdout, stderr, out: stdout + stderr }));
+    const started = Date.now();
+    if (keepOpen) child.stdin.on("error", () => {});
+    else child.stdin.end(input);
+    child.on("close", (code) => {
+      if (keepOpen) child.stdin.destroy();
+      resolve({ code, stdout, stderr, out: stdout + stderr, ms: Date.now() - started });
+    });
   });
 }
 
@@ -244,6 +249,14 @@ async function phasePost() {
 
   result = await tg(["post", "--photo", a, "--caption", "x", "--option", "A", "--option", "B"], { input: "q" });
   check("photo with options is refused", result.code !== 0 && result.out.includes("--option cannot be combined with --photo"), result.out);
+
+  const textsBefore = called("sendMessage").length;
+  result = await tg(["post"], { keepOpen: true });
+  check("plain post with an open empty stdin fails clearly within 4 s", result.code !== 0 && result.ms < 4500 && result.out.includes("no text arrived on stdin within 3 s") && result.out.includes("heredoc") && called("sendMessage").length === textsBefore, `${result.ms} ms: ${result.out}`);
+  result = await tg(["post", "Text", "from", "arguments"], { keepOpen: true });
+  check("text from arguments never reads stdin", result.code === 0 && result.ms < 2500 && last("sendMessage").payload.text === "Text from arguments", `${result.ms} ms: ${result.out}`);
+  result = await tg(["post", "--photo", a, "--caption", "The header"], { keepOpen: true });
+  check("photo with an open empty stdin posts within 2 s", result.code === 0 && result.ms < 2500 && last("sendPhoto").payload.caption === "The header", `${result.ms} ms: ${result.out}`);
 }
 
 async function phaseAudio() {
@@ -291,6 +304,28 @@ async function phaseAudio() {
     check(name, result.code !== 0 && result.out.includes(expected), result.out);
   }
   check("refused audio posts sent nothing", called("sendAudio").length + called("sendVoice").length === sentBefore);
+
+  const audioBefore = called("sendAudio").length;
+  result = await tg(["post", "--audio", wav, "--caption", "Open stdin"], { keepOpen: true });
+  check("--audio with an open empty stdin posts within 2 s", result.code === 0 && result.ms < 2500 && called("sendAudio").length === audioBefore + 1 && called("sendMessage").every((call) => call.payload.text !== ""), `${result.ms} ms: ${result.out}`);
+
+  const bigWav = file("long.wav", Buffer.concat([Buffer.from("RIFF\x24\x00\x00\x00WAVEfmt ", "latin1"), Buffer.alloc(1200 * 1024, 5)]));
+  fs.rmSync(path.join(FAKE, "ffmpeg-outputs"), { force: true });
+  result = await tg(["post", "--audio", bigWav, "--caption", "The long take"], { input: "" });
+  let sent = last("sendAudio");
+  const outputs = fs.readFileSync(path.join(FAKE, "ffmpeg-outputs"), "utf8").trim().split("\n");
+  check("WAV over 1 MB is converted to M4A", result.code === 0 && sent.files.audio.name === "audio.m4a" && sent.files.audio.type === "audio/mp4" && sent.files.audio.bytes.toString("latin1", 4, 8) === "ftyp" && sent.payload.caption === "The long take" && result.stdout.includes("WAV converted to M4A"), result.out);
+  check("conversion temp files are removed", outputs.length === 1 && !fs.existsSync(outputs[0]) && !fs.existsSync(path.dirname(outputs[0])), outputs.join(","));
+  result = await tg(["post", "--audio", bigWav], { input: "", env: { TG_FFMPEG_BIN: path.join(FILES, "no-ffmpeg") } });
+  sent = last("sendAudio");
+  check("without ffmpeg the WAV is uploaded as is", result.code === 0 && sent.files.audio.name === "audio.wav" && sha(sent.files.audio.bytes) === sha(fs.readFileSync(bigWav)), result.out);
+  fs.writeFileSync(path.join(FAKE, "ffmpeg-mode"), "fail");
+  result = await tg(["post", "--audio", bigWav], { input: "" });
+  sent = last("sendAudio");
+  check("failed conversion uploads the WAV as is", result.code === 0 && sent.files.audio.name === "audio.wav", result.out);
+  fs.rmSync(path.join(FAKE, "ffmpeg-mode"));
+  result = await tg(["post", "--audio", wav], { input: "" });
+  check("small WAV is not converted", result.code === 0 && last("sendAudio").files.audio.name === "audio.wav", result.out);
 
   fake.rules.push((call) => (call.method === "sendAudio" ? { code: 502, description: "Bad Gateway" } : null));
   const before = called("sendAudio").length;

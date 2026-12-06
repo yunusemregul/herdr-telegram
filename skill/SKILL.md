@@ -100,7 +100,7 @@ EOF
 - Posts are silent. Use `--ask` only when you need the user to decide something; it notifies them.
 - Supported formatting: `**bold**`, `*italic*` or `_italic_`, `` `code` ``, fenced code blocks, `[text](https://...)`, `#` headings (shown bold), `-` bullets, numbered lists, `> quote` lines and `>! ` lines for an expandable quote.
 - Start with a bold first line holding the result or the question. Use bullets only when the user asked for a list. Keep the main text short, but never move what the user needs into `>!` lines; the whole post may have at most 3500 characters.
-- Always pass the text through `<<'EOF'` as above, so the shell does not run anything in it.
+- Always pass the text through `<<'EOF'` as above, so the shell does not run anything in it. When a post has no text (only images or audio), end the command with `</dev/null` instead. Never leave stdin open: `tg` waits for text there.
 - If `tg` says the message may have been sent, do not send it again.
 
 ## Choices
@@ -128,7 +128,18 @@ EOF
 
 ## Audio
 
-You can send one audio file per post, for example a recording an agent rendered (a generated voice-over or a sound effect): `tg post --audio <file> [--caption "<what to listen for>"]` for MP3, M4A/AAC, OGG, WAV or FLAC, or `tg post --voice <file>` for an OGG/Opus voice note. The type is checked from the file's content, files up to 50 MB are accepted, and audio cannot be combined with `--photo` or `--option`. If `tg` says it may have been sent, do not send it again.
+You can send one audio file per post, for example a recording an agent rendered (a generated voice-over or a sound effect), as MP3, M4A/AAC, OGG, WAV or FLAC with `--audio`, or an OGG/Opus voice note with `--voice`:
+
+```bash
+tg post --space <id or name> --audio /tmp/tg-shots/<space name>/voiceover.wav --caption "The new intro voice-over, 0:12" </dev/null
+tg post --space <id or name> --voice /tmp/tg-shots/<space name>/note.ogg <<'EOF'
+**Voice note from the demo build.**
+EOF
+```
+
+- The type is checked from the file's content, files up to 50 MB are accepted, and audio cannot be combined with `--photo` or `--option`.
+- A WAV over 1 MB is converted to M4A before upload when ffmpeg is available.
+- If `tg` says it may have been sent, do not send it again.
 
 ## Talking to agents
 
@@ -151,7 +162,7 @@ Rules:
 
 Working with agents:
 
-- Start a new agent in the target space: `hc run --bg --no-parent --label herdr.space=<space id without the hc: prefix> --cwd <project directory> claude --dangerously-skip-permissions "<task>"`. `--no-parent` keeps it only in its project's space. Right after starting it, start the background wait for it as described in "Following up", so you still learn when it stops. If the new agent shows a "trust this folder" or other dialog, read it with `hc read` and ask the user before answering it.
+- Start a new agent in the target space: `hc run --bg --no-parent --label herdr.space=<space id without the hc: prefix> --cwd <project directory> claude "<task>"`. `--no-parent` keeps it only in its project's space. Start agents with the user's preferred agent options, for example a permission mode such as `--dangerously-skip-permissions`, only if the user chose them; ask once if you do not know, and record the choice in the notes file. Right after starting it, start the background wait for it as described in "Following up", so you still learn when it stops. If the new agent shows a "trust this folder", permission or other dialog, read it with `hc read` and ask the user before answering it.
 - When you adopt an agent that you did not start, tell it to report back with `hc send <your address>`.
 - If it is unclear which agent or space the user means, ask; do not guess.
 

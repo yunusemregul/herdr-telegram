@@ -1,3 +1,10 @@
 #!/bin/sh
 for last; do :; done
-head -c 96044 /dev/zero > "$last"
+echo "$last" >> "$FAKE_DIR/ffmpeg-outputs"
+case "$last" in
+  *.m4a)
+    [ "$(cat "$FAKE_DIR/ffmpeg-mode" 2>/dev/null)" = fail ] && { echo "conversion failed" >&2; exit 1; }
+    printf '\000\000\000\040ftypM4A \000\000\002\000M4A mp42isom\000\000\000\010free' > "$last"
+    head -c 4000 /dev/zero >> "$last";;
+  *) head -c 96044 /dev/zero > "$last";;
+esac

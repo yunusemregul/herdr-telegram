@@ -38,6 +38,7 @@ const LIMIT = 3500;
 const CAPTION_LIMIT = 1024;
 const MAX_IMAGES = 10;
 const MEDIA_FLAGS = ["--photo", "--audio", "--voice"];
+const WAV_CONVERT_BYTES = 1024 * 1024;
 const PHOTO_BYTES = 10 * 1024 * 1024;
 const FILE_BYTES = 50 * 1024 * 1024;
 const MAX_OPTIONS = 8;
@@ -1010,6 +1011,31 @@ function loadAudio(file, kind) {
   return { ...info, buffer, kind, name: `${kind}.${info.type}` };
 }
 
+async function wavToM4a(config, buffer) {
+  const ffmpeg = voiceTools(config).ffmpeg;
+  if (!executable(ffmpeg)) return null;
+  let dir = null;
+  try {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), "tg-audio-"));
+    fs.chmodSync(dir, 0o700);
+    const input = path.join(dir, "input.wav");
+    const output = path.join(dir, "audio.m4a");
+    fs.writeFileSync(input, buffer, { mode: 0o600 });
+    const result = await run(ffmpeg, [
+      "-nostdin", "-hide_banner", "-loglevel", "error", "-i", input, "-vn", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", "-y", output,
+    ], { timeout: 120000 });
+    if (!result.ok) return null;
+    const bytes = readUpload(output);
+    const info = audioInfo(bytes);
+    if (info?.type !== "m4a") return null;
+    return { ...info, buffer: bytes, name: "audio.m4a" };
+  } catch {
+    return null;
+  } finally {
+    if (dir) fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 function photoRejected(error) {
   return error.code === 400 && /PHOTO_INVALID_DIMENSIONS|PHOTO_SAVE_FILE_INVALID|IMAGE_PROCESS_FAILED|PHOTO_EXT_INVALID/i.test(error.message);
 }
@@ -1905,12 +1931,45 @@ async function listen() {
   process.exit(0);
 }
 
-async function readStdin() {
-  if (process.stdin.isTTY) return "";
-  let text = "";
-  process.stdin.setEncoding("utf8");
-  for await (const chunk of process.stdin) text += chunk;
-  return text;
+const HEREDOC_HINT = "pass the text through a heredoc: tg post <<'EOF' ... EOF, or use </dev/null when there is no text";
+
+function readStdin({ firstByte, total = 30000, required = false }) {
+  const stdin = process.stdin;
+  if (stdin.isTTY) return Promise.resolve("");
+  return new Promise((resolve, reject) => {
+    let text = "";
+    let started = false;
+    let finished = false;
+    const finish = (error, value) => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(first);
+      clearTimeout(cap);
+      stdin.removeListener("data", onData);
+      stdin.removeListener("end", onEnd);
+      stdin.removeListener("error", onError);
+      stdin.pause();
+      stdin.destroy();
+      if (error) reject(error);
+      else resolve(value);
+    };
+    const onData = (chunk) => {
+      started = true;
+      text += chunk;
+    };
+    const onEnd = () => finish(null, text);
+    const onError = () => finish(null, text);
+    const first = setTimeout(() => {
+      if (started) return;
+      if (required) finish(new Error(`no text arrived on stdin within ${Math.round(firstByte / 1000)} s; ${HEREDOC_HINT}`));
+      else finish(null, "");
+    }, firstByte);
+    const cap = setTimeout(() => finish(new Error(`stdin did not end within ${Math.round(total / 1000)} s; ${HEREDOC_HINT}`)), total);
+    stdin.setEncoding("utf8");
+    stdin.on("data", onData);
+    stdin.on("end", onEnd);
+    stdin.on("error", onError);
+  });
 }
 
 async function requireManager() {
@@ -2140,14 +2199,22 @@ async function postCommand(args) {
     throw new Error(`refused: ${missing.file} has no caption; give every image its own --caption right after its --photo, saying what the user should look at in it, for example --photo shot.png --caption "The Save button at the top right is now enabled"`);
   }
   const images = photos.map((item, index) => ({ ...loadImage(item.file, index), caption: renderCaption(item.caption, item.file) }));
-  const audio = sounds.length ? { ...loadAudio(sounds[0].file, sounds[0].kind), caption: renderCaption(sounds[0].caption, sounds[0].file) } : null;
-  const text = redact(clean(words.length ? words.join(" ") : await readStdin()));
-  if (!text && !media.length) throw new Error("no text; pass it on stdin: tg post <<'EOF'");
+  let audio = sounds.length ? { ...loadAudio(sounds[0].file, sounds[0].kind), caption: renderCaption(sounds[0].caption, sounds[0].file) } : null;
+  const text = redact(clean(words.length ? words.join(" ") : await readStdin(media.length ? { firstByte: 1000 } : { firstByte: 3000, required: true })));
+  if (!text && !media.length) throw new Error(`no text; ${HEREDOC_HINT}`);
   const plain = ask ? `❓ ${text}` : text;
   const html = (ask ? "❓ " : "") + renderMarkdown(text);
   const size = visibleLength(html);
   if (size > LIMIT || plain.length > 4096) throw new Error(`not sent: ${size} characters, the limit is ${LIMIT}; shorten it and try again`);
   const { config, manager } = await requireManager();
+  let converted = false;
+  if (audio?.kind === "audio" && audio.type === "wav" && audio.buffer.length > WAV_CONVERT_BYTES) {
+    const smaller = await wavToM4a(config, audio.buffer);
+    if (smaller) {
+      audio = { ...audio, ...smaller };
+      converted = true;
+    }
+  }
   await startListener().catch((error) => console.error(`warning: messages from the user will not arrive: ${error.message}`));
   let space = null;
   let topic = null;
@@ -2247,7 +2314,7 @@ async function postCommand(args) {
   }
   const place = topic ? `topic "${topic.name}" of space ${space.key}` : thread ? `thread ${thread}` : "General";
   const what = audio
-    ? `${audio.kind === "voice" ? "a voice note" : "an audio file"}${audio.caption ? " with its caption" : ""}`
+    ? `${audio.kind === "voice" ? "a voice note" : converted ? "an audio file (WAV converted to M4A)" : "an audio file"}${audio.caption ? " with its caption" : ""}`
     : images.length
       ? `${images.length} image(s) as ${kind === "photo" ? "photos" : "files"}, each with its caption`
       : "";

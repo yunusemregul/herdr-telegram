@@ -2,9 +2,7 @@
 
 **English** · [Türkçe](README.tr.md)
 
-Talk to the coding agents on your computer from Telegram, through **one main agent**.
-
-herdr-telegram is a Telegram bridge for [Herdr](https://herdr.dev), both the desktop app (`hc`) and the TUI (`herdr`). You write or speak to a single Claude Code session, the main agent, in a Telegram group. The main agent runs in its own Herdr space, hands work to the agents in your other spaces, follows up on them and tells you only what matters.
+Talk to the coding agents on your computer from Telegram, through **one main agent**. herdr-telegram is a Telegram bridge for [Herdr](https://herdr.dev) (the desktop app `hc` or the TUI `herdr`): you write or speak to one Claude Code session in a Telegram group, and it hands work to the agents in your other Herdr spaces, follows up on them and tells you only what matters.
 
 <table>
   <tr>
@@ -31,7 +29,7 @@ herdr-telegram is a Telegram bridge for [Herdr](https://herdr.dev), both the des
 
 *Illustrations made from mockups with made-up data, not real screenshots.*
 
-## What it is
+## How it works
 
 ```
  You (Telegram, text or voice)
@@ -46,33 +44,28 @@ herdr-telegram is a Telegram bridge for [Herdr](https://herdr.dev), both the des
  agents in your spaces: my-app, api-server, web …
 ```
 
-- You talk to **one main agent** by text or by voice in a Telegram group with Topics enabled.
-- The main agent manages the coding agents on your computer through Herdr. It opens **one readable topic per space**, with a title it chooses from the work ("Payment bug fix", "API v2 migration"), relays agents' questions, follows up when work finishes and can send captioned screenshots and audio.
-- The listener is a single local Node process with no dependencies. It also keeps a **Status** topic with one pinned message that it edits to list the active agents, and optionally your Claude plan usage. No LLM is involved in that.
-- Voice messages are transcribed on your computer with [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (large-v3-turbo).
-- Questions with a few clear choices arrive as tappable buttons.
+- **One main agent:** Claude Code with the `/telegram` skill, in its own Herdr space. Every message you send in the group goes to it, and it manages your other agents.
+- **Readable topics:** one topic per Herdr space, named after the work, plus a quiet **Status** topic that the listener keeps up to date.
+- **Voice and buttons:** voice messages are transcribed on your computer, and choices arrive as tappable buttons.
 
-### Why it exists
+## Quick start
 
-Other Herdr and Telegram bridges post on every status change or turn. That is great with two or three agents, but with ten agents across several projects the group becomes too busy to read. Here you talk to one main agent instead. It writes only what changes what you know (a result, a failure, a question that needs you), keeps each space's conversation in its own topic, and leaves the moment-to-moment state to the quiet Status topic. See [Credits and comparison](#credits-and-comparison).
+Give one of these prompts to your own coding agent (for example Claude Code). It does the local steps and stops to ask you wherever a person is needed, and it never touches your bot token. Prefer doing it yourself? Open **Manual setup**.
 
-The listener's own fixed messages (setup, notices, the Status topic) are in English or Turkish: choose with `tg setup` or `tg language <en|tr>`. The main agent always answers in the language you write in. Commands are always English.
+**Requirements:** macOS (tested) or Linux · [Herdr](https://herdr.dev) (`hc` or `herdr`) · [Claude Code](https://claude.com/claude-code) · Node.js 18+ · a Telegram account · for voice, optionally Homebrew, whisper.cpp and ffmpeg.
 
-## Quick setup with your agent
-
-Give one of these prompts to your own coding agent (for example Claude Code). It does the local steps and stops to ask you wherever a person is needed. It never touches your bot token.
-
-**A) You already have Herdr**
+<details>
+<summary><b>A) You already have Herdr</b></summary>
 
 ```text
 Set up herdr-telegram for me: a Telegram bridge for Herdr.
-After cloning (step 2), read README.md in the repo; its Setup, Daily use, Claude plan usage and Security notes sections have the details.
+After cloning (step 2), read README.md in the repo; its Manual setup, Daily use, Configuration and Security notes sections have the details.
 Stop and ask me wherever a person is needed: Telegram login, the bot token, creating the group and its permissions, any download or install, and any change to Claude Code settings.
 
 1. Check that Node.js 18 or newer is installed (node --version). If not, tell me and stop.
-2. Clone https://github.com/yunusemregul/herdr-telegram.git into ~/Projects/herdr-telegram (ask me if I want another folder).
-3. Create the links: mkdir -p ~/.claude/skills ~/.local/bin, then
-   ln -s "$PWD/skill" ~/.claude/skills/telegram and ln -s "$PWD/skill/tg.mjs" ~/.local/bin/tg (from the repo folder).
+2. Ask me where I keep my code, then clone https://github.com/yunusemregul/herdr-telegram.git there. <repo> below means that folder.
+3. Create the links: mkdir -p ~/.claude/skills ~/.local/bin, then from <repo>:
+   ln -s "$PWD/skill" ~/.claude/skills/telegram and ln -s "$PWD/skill/tg.mjs" ~/.local/bin/tg.
    Check that `which tg` works; if ~/.local/bin is not on my PATH, tell me how to add it.
 4. Guide me through creating a bot with @BotFather (/newbot) and a Telegram group:
    turn on Topics FIRST, add the bot as admin with only Manage Topics, Delete Messages and Pin Messages,
@@ -80,30 +73,33 @@ Stop and ask me wherever a person is needed: Telegram login, the bot token, crea
 5. Never read, type, copy or store the bot token. I run `tg setup` in my own terminal: I choose the language (en or tr),
    paste the token myself and send /link <code> in the group's General topic. Wait until I say it is done.
 6. The language can be changed later with `tg language en` or `tg language tr`; ask me which one I want.
-7. Tell me to create a dedicated Herdr space for the main agent, start `claude` in ~/Projects/herdr-telegram/manager/
+7. Tell me to create a dedicated Herdr space for the main agent, start `claude` in <repo>/manager/
    and type /telegram there.
 8. Offer the optional voice setup and ask before installing or downloading anything:
    brew install whisper-cpp ffmpeg, then the large-v3-turbo model download and its SHA-256 check exactly as in
-   README step 6, then tg stop && tg start.
+   step 6 of the README's Manual setup, then tg stop && tg start.
 9. Offer the optional Claude usage line (`tg usage oauth`). Explain first that it uses an undocumented Anthropic endpoint
    with my Claude Code login token, can break, and that macOS may show a Keychain prompt (Always Allow). Off by default.
 10. Finish with a test: I send a message in General and the main agent answers; the Status topic shows the active agents.
 ```
 
-**B) You don't have Herdr yet**
+</details>
+
+<details>
+<summary><b>B) You don't have Herdr yet</b></summary>
 
 ```text
 Set up Herdr and then herdr-telegram for me: a Telegram bridge for Herdr.
 First, Herdr: open https://herdr.dev and follow its official install instructions for my operating system.
 Ask me whether I want the desktop app (hc) or the TUI (herdr). Do not guess install commands; ask before installing.
 Verify with `hc --version` or `herdr --version`. Then continue:
-After cloning (step 2), read README.md in the repo; its Setup, Daily use, Claude plan usage and Security notes sections have the details.
+After cloning (step 2), read README.md in the repo; its Manual setup, Daily use, Configuration and Security notes sections have the details.
 Stop and ask me wherever a person is needed: Telegram login, the bot token, creating the group and its permissions, any download or install, and any change to Claude Code settings.
 
 1. Check that Node.js 18 or newer is installed (node --version). If not, tell me and stop.
-2. Clone https://github.com/yunusemregul/herdr-telegram.git into ~/Projects/herdr-telegram (ask me if I want another folder).
-3. Create the links: mkdir -p ~/.claude/skills ~/.local/bin, then
-   ln -s "$PWD/skill" ~/.claude/skills/telegram and ln -s "$PWD/skill/tg.mjs" ~/.local/bin/tg (from the repo folder).
+2. Ask me where I keep my code, then clone https://github.com/yunusemregul/herdr-telegram.git there. <repo> below means that folder.
+3. Create the links: mkdir -p ~/.claude/skills ~/.local/bin, then from <repo>:
+   ln -s "$PWD/skill" ~/.claude/skills/telegram and ln -s "$PWD/skill/tg.mjs" ~/.local/bin/tg.
    Check that `which tg` works; if ~/.local/bin is not on my PATH, tell me how to add it.
 4. Guide me through creating a bot with @BotFather (/newbot) and a Telegram group:
    turn on Topics FIRST, add the bot as admin with only Manage Topics, Delete Messages and Pin Messages,
@@ -111,53 +107,47 @@ Stop and ask me wherever a person is needed: Telegram login, the bot token, crea
 5. Never read, type, copy or store the bot token. I run `tg setup` in my own terminal: I choose the language (en or tr),
    paste the token myself and send /link <code> in the group's General topic. Wait until I say it is done.
 6. The language can be changed later with `tg language en` or `tg language tr`; ask me which one I want.
-7. Tell me to create a dedicated Herdr space for the main agent, start `claude` in ~/Projects/herdr-telegram/manager/
+7. Tell me to create a dedicated Herdr space for the main agent, start `claude` in <repo>/manager/
    and type /telegram there.
 8. Offer the optional voice setup and ask before installing or downloading anything:
    brew install whisper-cpp ffmpeg, then the large-v3-turbo model download and its SHA-256 check exactly as in
-   README step 6, then tg stop && tg start.
+   step 6 of the README's Manual setup, then tg stop && tg start.
 9. Offer the optional Claude usage line (`tg usage oauth`). Explain first that it uses an undocumented Anthropic endpoint
    with my Claude Code login token, can break, and that macOS may show a Keychain prompt (Always Allow). Off by default.
 10. Finish with a test: I send a message in General and the main agent answers; the Status topic shows the active agents.
 ```
 
-## Requirements
+</details>
 
-- macOS (tested) or Linux
-- [Herdr](https://herdr.dev): the desktop app (`hc`) or the TUI (`herdr`)
-- [Claude Code](https://claude.com/claude-code) (`claude`)
-- Node.js 18 or newer
-- A Telegram account
-- For voice messages, optionally: Homebrew, whisper.cpp and ffmpeg
+<details>
+<summary><b>Manual setup</b></summary>
 
-## Setup
-
-### 1. Create a bot
+#### 1. Create a bot
 
 In Telegram, open **@BotFather**, send `/newbot` and follow the prompts. Keep the token it gives you for step 4, and do not paste it anywhere else.
 
 Use a new bot that no other program uses: two programs cannot read the same bot's updates.
 
-### 2. Create the group
+#### 2. Create the group
 
 1. Create a new group in Telegram.
 2. In the group settings, enable **Topics** first. Enabling it changes the group's chat id, so it must happen before you connect the bot.
 3. Add your bot to the group and make it an admin with only these rights: **Manage Topics**, **Delete Messages** and **Pin Messages**. Turn the other rights off.
 4. In your own admin settings in the group, keep **Remain anonymous** off. Anonymous admin messages are ignored.
 
-### 3. Install
+#### 3. Install
 
 ```bash
-git clone https://github.com/yunusemregul/herdr-telegram.git ~/Projects/herdr-telegram
-cd ~/Projects/herdr-telegram
+git clone https://github.com/yunusemregul/herdr-telegram.git
+cd herdr-telegram
 mkdir -p ~/.claude/skills ~/.local/bin
 ln -s "$PWD/skill" ~/.claude/skills/telegram
 ln -s "$PWD/skill/tg.mjs" ~/.local/bin/tg
 ```
 
-Make sure `~/.local/bin` is on your `PATH` (`which tg` should print it).
+Clone it wherever you keep your code; `<repo>` below means that folder. Make sure `~/.local/bin` is on your `PATH` (`which tg` should print it).
 
-### 4. Connect the bot
+#### 4. Connect the bot
 
 Run this **yourself, in your own terminal**:
 
@@ -171,20 +161,20 @@ tg setup
 
 `tg setup` checks that the group is a supergroup with Topics, that you are not anonymous and that the bot is an admin with Manage Topics. It then saves your Telegram user id and the group id, starts the listener and posts `✅ Linked.` in General.
 
-### 5. Start the main agent
+#### 5. Start the main agent
 
 1. In Herdr, create a dedicated space for the main agent.
 2. Start Claude Code in the `manager/` folder of this repository:
 
    ```bash
-   cd ~/Projects/herdr-telegram/manager && claude
+   cd <repo>/manager && claude
    ```
 
 3. Type `/telegram`.
 
 The main agent registers itself, starts the listener if needed and shows any unread messages. Write to it in the group's General topic.
 
-### 6. Optional: voice messages
+#### 6. Optional: voice messages
 
 ```bash
 brew install whisper-cpp ffmpeg
@@ -196,15 +186,20 @@ shasum -a 256 ~/.local/share/herdr-telegram/models/ggml-large-v3-turbo.bin
 tg stop && tg start
 ```
 
-The model is about 1.6 GB. On Linux, install whisper.cpp and ffmpeg your own way and point to them with `TG_WHISPER_BIN` and `TG_FFMPEG_BIN` (see [Voice](#voice)).
+The model is about 1.6 GB. On Linux, install whisper.cpp and ffmpeg your own way and point to them with `TG_WHISPER_BIN` and `TG_FFMPEG_BIN` (see **Voice transcription** below).
 
-### Tip: let your agent do steps 1 and 2
+#### Tip: let your agent do steps 1 and 2
 
 If you use Claude in Chrome, your own agent can create the bot with @BotFather and set up the group, its Topics and the bot's admin rights for you on Telegram Web.
 
 **The bot token is the exception: paste it into `tg setup` yourself.** Agents should not handle tokens. Do not ask an agent to read the token back from BotFather, write it to a file or paste it into a terminal.
 
-## Daily use
+</details>
+
+## More
+
+<details>
+<summary><b>Daily use</b></summary>
 
 *The illustrations of the Status topic and a voice message are [at the top](#herdr-telegram). They are mockups with made-up data.*
 
@@ -222,9 +217,20 @@ If you use Claude in Chrome, your own agent can create the bot with @BotFather a
 
 Other message types (photos, stickers, documents) are not forwarded; the bot says so.
 
-## How it works
+</details>
 
-### The listener and the inbox
+<details>
+<summary><b>How it works in detail</b></summary>
+
+#### What it is
+
+- You talk to **one main agent** by text or by voice in a Telegram group with Topics enabled.
+- The main agent manages the coding agents on your computer through Herdr. It opens **one readable topic per space**, with a title it chooses from the work ("Payment bug fix", "API v2 migration"), relays agents' questions, follows up when work finishes and can send captioned screenshots and audio.
+- The listener is a single local Node process with no dependencies. It also keeps a **Status** topic with one pinned message that it edits to list the active agents, and optionally your Claude plan usage. No LLM is involved in that.
+- Voice messages are transcribed on your computer with [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (large-v3-turbo).
+- Questions with a few clear choices arrive as tappable buttons.
+
+#### The listener and the inbox
 
 `tg` is one Node.js script (`skill/tg.mjs`) with no dependencies. `tg start` (or `/telegram`) runs it in the background as the listener. The listener long-polls the Telegram Bot API, stores each accepted message as a private file in `~/.config/herdr-telegram/inbox`, and only then delivers it. It also listens on a localhost port so `tg` can check its health. Messages older than 30 days are removed when the listener starts.
 
@@ -234,7 +240,7 @@ Messages are not lost:
 - If the main agent is stuck on a dialog, the listener says so once and keeps retrying the same main agent.
 - If a delivery's outcome is unknown, it is not retried automatically. The topic gets a warning and the message stays visible in `tg inbox`.
 
-### The identity check before delivery
+#### The identity check before delivery
 
 `tg manager` records the main agent's backend, Herdr terminal, process id and process start time. Before every delivery the listener checks all four again. If the terminal now runs something else, or the process was replaced, nothing is typed into it and the message waits in the inbox.
 
@@ -248,19 +254,35 @@ The message is typed into the main agent's terminal with a fixed tag:
 
 Because of the tag, a message that starts with `/` or `!` is not run as a Claude Code command. A button press arrives as `Choice: <label>`. With `tg language tr`, the tag says `sesli` and choices start with `Seçim:`.
 
-### One main agent
+#### One main agent
 
 Only one session can be the main agent at a time, and only it can use `tg`. Every `tg` command checks that it was started by the registered main agent's process. Agents in other spaces cannot post to Telegram.
 
-### Topic names
+#### Topic names
 
 The main agent names each space's topic after the work in it, as a readable title in your language (`tg topic --space <space> --name "..."`). A custom title stays when the space is renamed in Herdr. Topics without a custom title follow the space name. A deleted topic is created again when needed.
 
-### The Status topic
+#### The Status topic
 
 The listener asks Herdr every 15 seconds which agents are working or blocked (the main agent itself is left out) and edits one pinned message in the Status topic (`Durum` in Turkish). It only edits when the list changes, plus a refresh every 10 minutes to update the time. If the topic or message is deleted, it creates them again. When you change the language, the existing topic keeps its thread and is renamed. This costs the main agent nothing and sends you no notifications.
 
-### Claude plan usage (optional, off by default)
+#### The security trade-off
+
+Your Telegram messages are **typed into the main agent's terminal**, the way a person would type them. That is what makes this simple and agent-agnostic, and it is also the main risk:
+
+- The main agent is Claude Code, usually allowed to run commands, and it may start agents with permission prompts turned off (for example `--dangerously-skip-permissions`) if you tell it to. Whoever can write as you in the group can make your computer do things.
+- The identity check makes sure the terminal still runs the same agent process right before typing. There is still a short window: **if the main agent exits while a message is being typed, the text can land in the shell** that was underneath it and be run as a shell command. This is a known, accepted risk. Avoid sending shell-like text, and close the main agent with `/telegram off` first when you can.
+
+</details>
+
+<details>
+<summary><b>Configuration and the Claude usage line</b></summary>
+
+#### Language
+
+The listener's own fixed messages (setup, notices, the Status topic) are in English or Turkish: choose with `tg setup` or `tg language <en|tr>`. The main agent always answers in the language you write in. Commands are always English.
+
+#### Claude plan usage (optional, off by default)
 
 With `tg usage oauth`, the Status message gets one more line near the top, for example:
 
@@ -279,20 +301,19 @@ It shows your Claude subscription's 5-hour and weekly usage. A window whose rese
 - **macOS may show a Keychain access prompt** the first time. Choose **Always Allow** so the listener can read it later without asking.
 - It asks once shortly after the listener starts, then every 15 minutes, with a 10-second timeout. It backs off on errors and rate limits (honouring `retry-after`), and after a 401 or 403 it waits until your Claude Code login changes. Only the two windows and the fetch time are cached, in `~/.config/herdr-telegram/claude-usage.json`.
 
-### Voice
+</details>
+
+<details>
+<summary><b>Voice transcription</b></summary>
 
 Voice messages are processed one at a time; text messages and button presses are delivered meanwhile. The file is downloaded to `~/.config/herdr-telegram/voice`, converted with ffmpeg, transcribed with whisper.cpp and deleted. The audio is not sent anywhere else. Recordings over 20 MB (the Telegram bot download limit) or longer than 10 minutes are not transcribed. If transcription fails, or whisper or the model is missing, the topic gets a short note asking you to write instead, and the main agent is told.
 
 Settings, in `config.json` or environment variables: `whisperBin` / `TG_WHISPER_BIN`, `whisperModel` / `TG_WHISPER_MODEL`, `whisperLanguage` / `TG_WHISPER_LANGUAGE` (default `auto`), `ffmpegBin` / `TG_FFMPEG_BIN`.
 
-### The security trade-off
+</details>
 
-Your Telegram messages are **typed into the main agent's terminal**, the way a person would type them. That is what makes this simple and agent-agnostic, and it is also the main risk:
-
-- The main agent is Claude Code, usually allowed to run commands, and it starts agents with `--dangerously-skip-permissions`. Whoever can write as you in the group can make your computer do things.
-- The identity check makes sure the terminal still runs the same agent process right before typing. There is still a short window: **if the main agent exits while a message is being typed, the text can land in the shell** that was underneath it and be run as a shell command. This is a known, accepted risk. Avoid sending shell-like text, and close the main agent with `/telegram off` first when you can.
-
-## Commands reference
+<details>
+<summary><b>Commands reference</b></summary>
 
 `tg setup` is for you; the other commands are for the main agent. Except `setup`, `status`, `start` and `stop`, they only work when run by the registered main agent.
 
@@ -300,7 +321,7 @@ Your Telegram messages are **typed into the main agent's terminal**, the way a p
 | --- | --- |
 | `tg setup` | Connect a bot and a group. Interactive; run it yourself. |
 | `tg language <en\|tr>` | Language of the bot's own messages and the Status topic. Changes only that setting in `config.json`; the running listener picks it up without a restart. |
-| `tg usage <oauth\|off>` | Show your Claude plan usage in the Status topic, or not (default). See above. |
+| `tg usage <oauth\|off>` | Show your Claude plan usage in the Status topic, or not (default). See **Configuration and the Claude usage line**. |
 | `tg status` | Show the listener, the main agent and the number of unread messages. |
 | `tg start` / `tg stop` | Start or stop the listener. Restart it after updating `tg.mjs`. |
 | `tg manager` | Become the main agent. `--takeover` replaces a running one, `--release` gives up the role. |
@@ -319,17 +340,22 @@ Your Telegram messages are **typed into the main agent's terminal**, the way a p
 - With none of these, the post goes to General. Use at most one.
 - `--ask`: notify the user. Posts are silent otherwise.
 - `--photo <file> --caption <text>`: attach an image with its own caption; repeat the pair for up to 10 images, sent as one album. Every image **must** have a caption saying what to look at; `tg` refuses an image without one. Captions use the same Markdown and are limited to 1024 characters. Only real PNG, JPEG, WebP or GIF files are accepted (checked by content). Images over 10 MB or with extreme sizes are sent as files and keep their captions. The post text, if any, is sent as a separate message after the images.
-- `--audio <file> [--caption <text>]`: send one audio file (MP3, M4A/AAC, OGG, WAV or FLAC, checked by content, up to 50 MB).
+- `--audio <file> [--caption <text>]`: send one audio file (MP3, M4A/AAC, OGG, WAV or FLAC, checked by content, up to 50 MB). A WAV over 1 MB is converted to M4A (AAC, 128 kbit/s) first when ffmpeg is available; otherwise it is sent as is.
 - `--voice <file> [--caption <text>]`: send one OGG/Opus file as a voice note.
 - `--option <label>`: add a button; give 2 to 8, each up to 40 characters. Notifies the user. Cannot be combined with `--photo`, `--audio` or `--voice`, and audio cannot be combined with images.
 
 Posts are limited to 3500 characters. Supported Markdown: `**bold**`, `*italic*` or `_italic_`, `` `code` ``, fenced code blocks, `[text](https://...)`, `#` headings (shown bold), `-` bullets, numbered lists, `>` quotes and `>!` expandable quotes. If Telegram rejects the formatting, the post is sent once as plain text.
 
+Pass the text through a heredoc (`<<'EOF'`), or end the command with `</dev/null` when there is no text. `tg` never waits forever on stdin: with images or audio it waits about 1 s for text, a plain text post fails after about 3 s without any, and reading stops after 30 s.
+
 Files are read through their real path, must be regular files, and the bytes that were checked are the bytes that are sent. An upload whose result is unknown is not sent again.
 
 Environment variables: `TG_HOME` (data folder, default `~/.config/herdr-telegram`), `TG_BACKEND=hc|herdr` (if `tg` cannot tell which Herdr it runs in) and the voice settings above. Variables starting with `TG_API_BASE`, `TG_CLAUDE_` and `TG_USAGE_` exist for the tests only and accept loopback addresses only.
 
-## Security notes
+</details>
+
+<details>
+<summary><b>Security notes</b></summary>
 
 - **Your Telegram account becomes a remote control for your computer.** Turn on two-step verification in Telegram (Settings → Privacy and Security) and keep your sessions list clean.
 - Only messages from **your user id in your group** are accepted. Messages from other members, anonymous admins, other chats and service messages are ignored. Buttons pressed by anyone else are refused.
@@ -337,7 +363,10 @@ Environment variables: `TG_HOME` (data folder, default `~/.config/herdr-telegram
 - Everything lives in `~/.config/herdr-telegram` with private permissions: `config.json` (bot token, your user id, the group id, language and usage settings), the inbox, button records, topic mapping, status, the main agent's `notes.md` and `listener.log`. These files are not a boundary against other processes running as your user; they can read them.
 - Anyone with the bot token can read your group's messages and post as the bot. If it leaks, revoke it in @BotFather (`/revoke`) and run `tg setup` again.
 
-## Troubleshooting
+</details>
+
+<details>
+<summary><b>Troubleshooting</b></summary>
 
 - **`tg: not set up yet`**: run `tg setup` in your own terminal.
 - **`tg setup` keeps saying the message did not come from a supergroup or Topics is off**: enable Topics, then send `/link <code>` again in General.
@@ -350,12 +379,34 @@ Environment variables: `TG_HOME` (data folder, default `~/.config/herdr-telegram
 - **`both hc and herdr match`**: set `TG_BACKEND=hc` or `TG_BACKEND=herdr`.
 - **`port … is used by another program`**: something else uses the listener's local port. Set a different `TG_HOME` to get a different port.
 - **Buttons do nothing**: run `tg stop && tg start` after updating `tg.mjs`.
-- **Voice messages get "Speech recognition is not installed on this computer"**: install whisper.cpp, ffmpeg and the model (step 6), then `tg stop && tg start`.
+- **Voice messages get "Speech recognition is not installed on this computer"**: install whisper.cpp, ffmpeg and the model (Manual setup, step 6), then `tg stop && tg start`.
 - **`has no caption`**: give every `--photo` its own `--caption` right after it.
 - **The Status line says `Claude usage unavailable`**: check that you are logged in to Claude Code with a subscription, allow the Keychain prompt, and see `listener.log`. The endpoint may also have changed.
 - **Anything else**: check `tg status` and `~/.config/herdr-telegram/listener.log`.
 
+</details>
+
+<details>
+<summary><b>Tests</b></summary>
+
+The tests use a fake Telegram server and fake `herdr`, `whisper-cli` and `ffmpeg` commands in a temporary `TG_HOME`. They never touch your real setup, Telegram or Anthropic. Each phase takes a few seconds:
+
+```bash
+for phase in en legacy post audio usage setup-en setup-tr; do node test/run.mjs $phase; done
+```
+
+</details>
+
 ## Credits and comparison
+
+Inspired by [permgps/herdr-telegram-agents](https://github.com/permgps/herdr-telegram-agents) (one topic per live agent) and [elkraps/herdr-telegram-notify](https://github.com/elkraps/herdr-telegram-notify) (a notification on every done or blocked status). Both post on every status change; herdr-telegram has you talk to one main agent that writes only what matters.
+
+<details>
+<summary><b>Full comparison</b></summary>
+
+#### Why it exists
+
+Other Herdr and Telegram bridges post on every status change or turn. That is great with two or three agents, but with ten agents across several projects the group becomes too busy to read. Here you talk to one main agent instead. It writes only what changes what you know (a result, a failure, a question that needs you), keeps each space's conversation in its own topic, and leaves the moment-to-moment state to the quiet Status topic.
 
 Thanks to these projects, which came first and inspired this one:
 
@@ -364,13 +415,7 @@ Thanks to these projects, which came first and inspired this one:
 
 Both post on every status change or turn, so with many agents the group gets hard to follow. herdr-telegram takes a different trade-off: you talk to one main agent, which writes only what matters and keeps one readable topic per space, while the Status topic quietly shows the state of everything. The cost is that a Claude Code session sits in the middle, and you see its summary rather than each agent's screen.
 
-## Tests
-
-The tests use a fake Telegram server and fake `herdr`, `whisper-cli` and `ffmpeg` commands in a temporary `TG_HOME`. They never touch your real setup, Telegram or Anthropic. Each phase takes a few seconds:
-
-```bash
-for phase in en legacy post audio usage setup-en setup-tr; do node test/run.mjs $phase; done
-```
+</details>
 
 ## License
 
