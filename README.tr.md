@@ -6,10 +6,28 @@ Bilgisayarındaki kodlama agent'larıyla Telegram'dan, **tek bir ana agent** üz
 
 herdr-telegram, [Herdr](https://herdr.dev) için bir Telegram köprüsüdür; hem masaüstü uygulamasıyla (`hc`) hem TUI ile (`herdr`) çalışır. Bir Telegram grubunda tek bir Claude Code oturumuna, yani ana agent'a yazarsın ya da sesli mesaj gönderirsin. Ana agent kendi Herdr alanında çalışır, işi diğer alanlarındaki agent'lara verir, onları takip eder ve sana yalnızca önemli olanı söyler.
 
-<p>
-  <img src="docs/images/topics.png" width="360" alt="Örnek: Genel, Durum ve iki alan konusu olan bir Telegram grubu">
-  <img src="docs/images/general.png" width="360" alt="Örnek: ana agent'tan kısa bir sonuç ve iki seçenek düğmeli bir soru">
-</p>
+<table>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/images/topics.png" width="100%" alt="Örnek: Genel, Durum ve alan konuları olan bir Telegram grubu"><br>
+      <sub>Her alan için bir konu, ayrıca Genel ve Durum</sub>
+    </td>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/images/general.png" width="100%" alt="Örnek: ana agent'tan kısa bir sonuç ve iki seçenek düğmeli bir soru"><br>
+      <sub>Genel: kısa sonuçlar ve seçenek düğmeleri</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/images/status.png" width="100%" alt="Örnek: sabitlenmiş durum mesajıyla Durum konusu"><br>
+      <sub>Durum: etkin agent'ların sabitlenmiş listesi</sub>
+    </td>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/images/voice.png" width="100%" alt="Örnek: bir sesli mesaj, ana agent'ın cevapları ve aldığı çeviri metni"><br>
+      <sub>Ses: bilgisayarında yazıya çevrilir</sub>
+    </td>
+  </tr>
+</table>
 
 *Görseller uydurma verilerle hazırlanmış maketlerdir, gerçek ekran görüntüsü değildir.*
 
@@ -188,12 +206,7 @@ Claude in Chrome kullanıyorsan kendi agent'ın Telegram Web'de @BotFather ile b
 
 ## Günlük kullanım
 
-<p>
-  <img src="docs/images/status.png" width="360" alt="Örnek: sabitlenmiş durum mesajıyla Durum konusu">
-  <img src="docs/images/voice.png" width="360" alt="Örnek: bir sesli mesaj ve ana agent'ın cevabı">
-</p>
-
-*Görseller uydurma verilerle hazırlanmış maketlerdir.*
+*Durum konusu ve sesli mesaj örnekleri [en üstte](#herdr-telegram). Uydurma verilerle hazırlanmış maketlerdir.*
 
 - **`/telegram`** yazdığın Claude Code oturumunu ana agent yapar. Başka bir ana agent hâlâ çalışıyorsa reddeder ve hangisi olduğunu söyler. Önceki kapanmışsa sormadan devralır.
 - **`/telegram takeover`** çalışan ana agent'ın yerine geçer. Eskisine artık `tg` kullanmaması söylenir, Genel konusuna kısa bir `Ana agent değişti` notu düşer.

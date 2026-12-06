@@ -6,10 +6,28 @@ Talk to the coding agents on your computer from Telegram, through **one main age
 
 herdr-telegram is a Telegram bridge for [Herdr](https://herdr.dev), both the desktop app (`hc`) and the TUI (`herdr`). You write or speak to a single Claude Code session, the main agent, in a Telegram group. The main agent runs in its own Herdr space, hands work to the agents in your other spaces, follows up on them and tells you only what matters.
 
-<p>
-  <img src="docs/images/topics.png" width="360" alt="Illustration: a Telegram group with General, Status and two space topics">
-  <img src="docs/images/general.png" width="360" alt="Illustration: a short result from the main agent and a question with two option buttons">
-</p>
+<table>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/images/topics.png" width="100%" alt="Illustration: a Telegram group with General, Status and space topics"><br>
+      <sub>One topic per space, plus General and Status</sub>
+    </td>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/images/general.png" width="100%" alt="Illustration: a short result from the main agent and a question with two option buttons"><br>
+      <sub>General: short results and option buttons</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/images/status.png" width="100%" alt="Illustration: the Status topic with its pinned status message"><br>
+      <sub>Status: pinned list of active agents</sub>
+    </td>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/images/voice.png" width="100%" alt="Illustration: a voice message, the main agent's replies and the transcript it received"><br>
+      <sub>Voice: transcribed on your computer</sub>
+    </td>
+  </tr>
+</table>
 
 *Illustrations made from mockups with made-up data, not real screenshots.*
 
@@ -188,12 +206,7 @@ If you use Claude in Chrome, your own agent can create the bot with @BotFather a
 
 ## Daily use
 
-<p>
-  <img src="docs/images/status.png" width="360" alt="Illustration: the Status topic with its pinned status message">
-  <img src="docs/images/voice.png" width="360" alt="Illustration: a voice message and the main agent's reply">
-</p>
-
-*Illustrations made from mockups with made-up data.*
+*The illustrations of the Status topic and a voice message are [at the top](#herdr-telegram). They are mockups with made-up data.*
 
 - **`/telegram`** in a Claude Code session makes it the main agent. If another main agent is still running, it refuses and names it. If the previous one has exited, it takes over without asking.
 - **`/telegram takeover`** replaces the running main agent. The old one is told to stop using `tg`, and General gets a short `Main agent changed` note.
