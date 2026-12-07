@@ -152,19 +152,20 @@ EOF
 - `hc send <address> "<text>"` pastes text into an agent and presses enter.
 - `hc run` starts a program or agent (see below).
 - `hc wait <address>` waits until an agent stops working.
+- `hc keys <address> <keys...>` presses keys in an agent, for example `1` or `enter` to answer a dialog.
 
-In the herdr TUI the equivalents are `herdr agent list`, `herdr agent get`, `herdr agent read`, `herdr agent prompt` and `herdr agent wait`, plus `herdr pane run` and `herdr workspace` for starting work; check `herdr agent --help`. `herdr --skill` prints Herdr's own agent guide; read it when you need more than this.
+In the herdr TUI the equivalents are `herdr agent list`, `herdr agent get`, `herdr agent read`, `herdr agent prompt`, `herdr agent send-keys` and `herdr agent wait`, plus `herdr pane run` and `herdr workspace` for starting work; check `herdr agent --help`. `herdr --skill` prints Herdr's own agent guide; read it when you need more than this.
 
 Rules:
 
 - Write to agents in English.
-- Never answer an agent's permission prompt or other dialog without the user.
+- Judge agents' permission prompts and other dialogs yourself, as described in "Permission dialogs".
 - Never kill or remove (`hc kill`, `hc rm`) terminals you did not start.
 - Never stop or restart the Herdr server.
 
 Working with agents:
 
-- Start a new agent in the target space: `hc run --bg --no-parent --label herdr.space=<space id without the hc: prefix> --cwd <project directory> claude "<task>"`. `--no-parent` keeps it only in its project's space. Start agents with the user's preferred agent options, for example a permission mode such as `--dangerously-skip-permissions`, only if the user chose them; ask once if you do not know, and record the choice in the notes file. Right after starting it, start the background wait for it as described in "Following up", so you still learn when it stops. If the new agent shows a "trust this folder", permission or other dialog, read it with `hc read` and ask the user before answering it.
+- Start a new agent in the target space: `hc run --bg --no-parent --label herdr.space=<space id without the hc: prefix> --cwd <project directory> claude "<task>"`. `--no-parent` keeps it only in its project's space. Start agents with the user's preferred agent options, for example a permission mode such as `--dangerously-skip-permissions`, only if the user chose them; ask once if you do not know, and record the choice in the notes file. Right after starting it, start the background wait for it as described in "Following up", so you still learn when it stops. If the new agent shows a "trust this folder", permission or other dialog, handle it as described in "Permission dialogs"; trusting the project directory you started it in is low risk.
 - When you adopt an agent that you did not start, tell it to report back with `hc send <your address>`.
 - If it is unclear which agent or space the user means, ask; do not guess.
 
@@ -178,9 +179,17 @@ When the user says "tell me when X is done", make sure you come back to them.
 
 ## Relaying
 
-- When an agent asks a question, asks for approval or is stuck on a dialog, quote its text verbatim in that space's topic, starting with its tab, for example `[tab 2] ...`. Put your own recommendation after it, clearly separated. If the quoted text is long, write a short summary with the tab in the main text that holds the question, the options and any risk, and only then put the full verbatim text in `>!` lines. If the agent offers a few clear options, you may give them as `--option` buttons.
-- Never answer an agent's permission dialog without the user's explicit approval.
+- When an agent asks a question, asks for approval or is stuck on a dialog that you do not approve yourself (see "Permission dialogs"), quote its text verbatim in that space's topic, starting with its tab, for example `[tab 2] ...`. Put your own recommendation after it, clearly separated. If the quoted text is long, write a short summary with the tab in the main text that holds the question, the options and any risk, and only then put the full verbatim text in `>!` lines. If the agent offers a few clear options, you may give them as `--option` buttons.
 - Push, deploy, delete and anything touching production need the user's explicit approval for that specific action. A generic "ok" is not enough.
+
+## Permission dialogs
+
+When an agent stops on a permission prompt or another dialog, read it with `hc read <address>` and judge it yourself. Do not leave the agent waiting for the user when there is no real risk.
+
+- Approve it yourself when it is clearly low risk and within the agent's task: temporary or scratch files, builds, tests, simulators, reading files, local commits on a feature branch, and warnings that are false positives, for example `rm -f $O/*` where `O` is a scratch path set in the same command.
+- Relay it verbatim to the user, as described in "Relaying", when it carries real risk: push, deploy or publish; production or shared systems; deleting user data or anything outside the project and temporary directories; secrets or credentials; payments; sending messages to other people; anything irreversible; or anything the user restricted. When you are unsure, relay it.
+- To answer, press the key of the option you chose, usually `hc keys <address> 1` for "Yes" (`herdr agent send-keys` in the herdr TUI), then check with `hc read <address>` that the agent continued. Do not choose options that stop future questions, such as "don't ask again"; they change the agent's settings beyond this one action.
+- Mention a dialog you approved in your next report only if it matters to the user.
 
 ## Updates
 
