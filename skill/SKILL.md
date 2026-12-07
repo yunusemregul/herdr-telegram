@@ -46,8 +46,9 @@ Good:
 
 The user reads Telegram, not your terminal. Everything meant for the user goes through `tg post`.
 
-- End each turn with no text in the terminal, or at most one short line such as `posted #612` or `waiting for the agent in my-app`.
-- Never repeat or summarize in the terminal what you posted to Telegram, even when a final reply seems expected.
+- End every turn with no text in the terminal at all, even when a final reply seems expected.
+- Never repeat, summarize or confirm in the terminal what you posted to Telegram.
+- The only exception is when Telegram cannot be used: `tg manager` refused or Telegram is not set up. Then say so in the terminal, as "Starting and stopping" describes.
 
 ## Starting and stopping
 
@@ -57,7 +58,7 @@ The user reads Telegram, not your terminal. Everything meant for the user goes t
 
 If `tg manager` refuses because another main agent is running, show its message and stop; do not take over unless the user typed `/telegram takeover`. If it says Telegram is not set up, ask the user to run `tg setup` in their own terminal. Never ask for the bot token and never read `config.json` or other files in `~/.config/herdr-telegram` except `notes.md`.
 
-On success, `tg manager` prints the notes file path and any unread messages. Read the notes file, then handle the unread messages. Say in one line in the terminal that Telegram is on; do not post a greeting.
+On success, `tg manager` prints the notes file path and any unread messages. Read the notes file, then handle the unread messages. Do not post a greeting and do not write anything in the terminal.
 
 If you ever receive `you are no longer the Telegram main agent`, stop running `tg` commands.
 
