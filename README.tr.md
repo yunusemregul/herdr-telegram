@@ -215,7 +215,9 @@ Claude in Chrome kullanıyorsan kendi agent'ın Telegram Web'de @BotFather ile b
 - **Durum:** çalışan (⚙️) ya da seni bekleyen (❓) agent'ları alan alan ve bu durumda ne kadar süredir olduklarıyla listeleyen, tek sabitlenmiş mesajlı bir konu. Bir şey değiştikçe dinleyici onu yaklaşık 15 saniyede bir, bildirim göndermeden düzenler.
 - **"X bitince haber ver":** ana agent o agent'ı arka planda bekler ve durduğunda sonucu alanın konusuna yazar.
 
-Diğer mesaj türleri (fotoğraf, çıkartma, belge) iletilmez; bot bunu söyler.
+- **Fotoğraf ve dosyalar:** açıklamalı ya da açıklamasız bir fotoğraf, albüm, dosya ya da video gönder. Dinleyici onu `~/.config/herdr-telegram/media` içine indirir (özel izinlerle, 7 gün sonra silinir) ve ana agent açıklamayı ve yerel yolları alır; böylece ekran görüntülerine kendisi bakabilir. Albüm, açıklamasıyla birlikte tek mesaj olarak gelir. 20 MB'tan büyük dosyaları bir bot indiremez; bot bunu söyler ve gerisini iletir.
+
+Diğer mesaj türleri (çıkartma, kişi, konum, anket) iletilmez; bot bunu söyler.
 
 </details>
 
@@ -232,7 +234,7 @@ Diğer mesaj türleri (fotoğraf, çıkartma, belge) iletilmez; bot bunu söyler
 
 #### Dinleyici ve mesaj kutusu
 
-`tg` bağımlılığı olmayan tek bir Node.js betiğidir (`skill/tg.mjs`). `tg start` (ya da `/telegram`) onu arka planda dinleyici olarak çalıştırır. Dinleyici Telegram Bot API'sini long-polling ile dinler, kabul ettiği her mesajı önce `~/.config/herdr-telegram/inbox` altında özel bir dosyaya kaydeder, ancak ondan sonra iletir. `tg` sağlığını kontrol edebilsin diye yerel bir portu da dinler. 30 günden eski mesajlar dinleyici başlarken silinir.
+`tg` bağımlılığı olmayan tek bir Node.js betiğidir (`skill/tg.mjs`). `tg start` (ya da `/telegram`) onu arka planda dinleyici olarak çalıştırır. Dinleyici Telegram Bot API'sini long-polling ile dinler, kabul ettiği her mesajı önce `~/.config/herdr-telegram/inbox` altında özel bir dosyaya kaydeder, ancak ondan sonra iletir. `tg` sağlığını kontrol edebilsin diye yerel bir portu da dinler. 30 günden eski mesajlar dinleyici başlarken silinir. Gönderdiğin fotoğraf ve dosyalar mesaj numarasıyla `~/.config/herdr-telegram/media` içine kaydedilir (orijinal dosya adı hiçbir zaman yol olarak kullanılmaz) ve 7 gün sonra silinir. Daha düşük bir boyut sınırı için `config.json` içinde `mediaMaxBytes` ya da `TG_MEDIA_MAX_BYTES` kullan (en fazla 20 MB, Bot API'nin indirme sınırı).
 
 Mesajlar kaybolmaz:
 
@@ -360,7 +362,7 @@ Ortam değişkenleri: `TG_HOME` (veri klasörü, varsayılan `~/.config/herdr-te
 - **Telegram hesabın bilgisayarının uzaktan kumandası olur.** Telegram'da iki adımlı doğrulamayı aç (Ayarlar → Gizlilik ve Güvenlik) ve oturum listeni temiz tut.
 - Yalnızca **senin grubundaki senin kullanıcı kimliğinden** gelen mesajlar kabul edilir. Diğer üyelerin, anonim yöneticilerin, başka sohbetlerin mesajları ve servis mesajları yok sayılır. Başkasının bastığı düğmeler reddedilir.
 - Secret maskeleme **elden geldiğince** yapılır. Bilinen token ve anahtar biçimleri gönderilmeden önce maskelenir ama her şey yakalanmaz. Ana agent'tan secret göndermesini isteme, sohbete secret yapıştırma.
-- Her şey özel izinlerle `~/.config/herdr-telegram` içindedir: `config.json` (bot token'ı, kullanıcı kimliğin, grup kimliği, dil ve kullanım ayarları), mesaj kutusu, düğme kayıtları, konu eşlemesi, durum, ana agent'ın `notes.md` dosyası ve `listener.log`. Bu dosyalar senin kullanıcınla çalışan diğer süreçlere karşı bir sınır değildir; onlar bu dosyaları okuyabilir.
+- Her şey özel izinlerle `~/.config/herdr-telegram` içindedir: `config.json` (bot token'ı, kullanıcı kimliğin, grup kimliği, dil ve kullanım ayarları), mesaj kutusu, gelen fotoğraf ve dosyalar, düğme kayıtları, konu eşlemesi, durum, ana agent'ın `notes.md` dosyası ve `listener.log`. Bu dosyalar senin kullanıcınla çalışan diğer süreçlere karşı bir sınır değildir; onlar bu dosyaları okuyabilir.
 - Bot token'ına sahip olan herkes grubunun mesajlarını okuyabilir ve bot adına yazabilir. Sızarsa @BotFather'da iptal et (`/revoke`) ve `tg setup`'ı yeniden çalıştır.
 
 </details>
@@ -392,7 +394,7 @@ Ortam değişkenleri: `TG_HOME` (veri klasörü, varsayılan `~/.config/herdr-te
 Testler geçici bir `TG_HOME` içinde sahte bir Telegram sunucusu ve sahte `herdr`, `whisper-cli` ve `ffmpeg` komutları kullanır. Gerçek kurulumuna, Telegram'a ya da Anthropic'e hiç dokunmazlar. Her aşama birkaç saniye sürer:
 
 ```bash
-for phase in en legacy post audio usage setup-en setup-tr; do node test/run.mjs $phase; done
+for phase in en legacy post audio media usage setup-en setup-tr; do node test/run.mjs $phase; done
 ```
 
 </details>

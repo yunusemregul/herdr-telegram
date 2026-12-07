@@ -215,7 +215,9 @@ If you use Claude in Chrome, your own agent can create the bot with @BotFather a
 - **Status:** a topic with one pinned message that lists the agents that are working (⚙️) or waiting for you (❓), grouped by space, with how long they have been in that state. The listener edits it about every 15 seconds while something changes, without notifications.
 - **"Tell me when X is done":** the main agent waits for that agent in the background and posts the result in the space's topic when it stops.
 
-Other message types (photos, stickers, documents) are not forwarded; the bot says so.
+- **Photos and files:** send a photo, an album, a file or a video, with or without a caption. The listener downloads it to `~/.config/herdr-telegram/media` (private, removed after 7 days) and the main agent gets the caption and the local paths, so it can look at screenshots itself. An album arrives as one message with its caption. Files over 20 MB cannot be downloaded by a bot; the bot says so and forwards the rest.
+
+Other message types (stickers, contacts, locations, polls) are not forwarded; the bot says so.
 
 </details>
 
@@ -232,7 +234,7 @@ Other message types (photos, stickers, documents) are not forwarded; the bot say
 
 #### The listener and the inbox
 
-`tg` is one Node.js script (`skill/tg.mjs`) with no dependencies. `tg start` (or `/telegram`) runs it in the background as the listener. The listener long-polls the Telegram Bot API, stores each accepted message as a private file in `~/.config/herdr-telegram/inbox`, and only then delivers it. It also listens on a localhost port so `tg` can check its health. Messages older than 30 days are removed when the listener starts.
+`tg` is one Node.js script (`skill/tg.mjs`) with no dependencies. `tg start` (or `/telegram`) runs it in the background as the listener. The listener long-polls the Telegram Bot API, stores each accepted message as a private file in `~/.config/herdr-telegram/inbox`, and only then delivers it. It also listens on a localhost port so `tg` can check its health. Messages older than 30 days are removed when the listener starts. Photos and files you send are stored in `~/.config/herdr-telegram/media` under the message number (the original file name is never used as a path) and removed after 7 days. Set a lower size limit with `mediaMaxBytes` in `config.json` or `TG_MEDIA_MAX_BYTES` (at most 20 MB, the Bot API's download limit).
 
 Messages are not lost:
 
@@ -360,7 +362,7 @@ Environment variables: `TG_HOME` (data folder, default `~/.config/herdr-telegram
 - **Your Telegram account becomes a remote control for your computer.** Turn on two-step verification in Telegram (Settings → Privacy and Security) and keep your sessions list clean.
 - Only messages from **your user id in your group** are accepted. Messages from other members, anonymous admins, other chats and service messages are ignored. Buttons pressed by anyone else are refused.
 - Secret redaction is **best effort**. Known token and key formats are masked before posting, but it will not catch everything. Do not ask the main agent to send secrets, and do not paste secrets into the chat.
-- Everything lives in `~/.config/herdr-telegram` with private permissions: `config.json` (bot token, your user id, the group id, language and usage settings), the inbox, button records, topic mapping, status, the main agent's `notes.md` and `listener.log`. These files are not a boundary against other processes running as your user; they can read them.
+- Everything lives in `~/.config/herdr-telegram` with private permissions: `config.json` (bot token, your user id, the group id, language and usage settings), the inbox, received photos and files, button records, topic mapping, status, the main agent's `notes.md` and `listener.log`. These files are not a boundary against other processes running as your user; they can read them.
 - Anyone with the bot token can read your group's messages and post as the bot. If it leaks, revoke it in @BotFather (`/revoke`) and run `tg setup` again.
 
 </details>
@@ -392,7 +394,7 @@ Environment variables: `TG_HOME` (data folder, default `~/.config/herdr-telegram
 The tests use a fake Telegram server and fake `herdr`, `whisper-cli` and `ffmpeg` commands in a temporary `TG_HOME`. They never touch your real setup, Telegram or Anthropic. Each phase takes a few seconds:
 
 ```bash
-for phase in en legacy post audio usage setup-en setup-tr; do node test/run.mjs $phase; done
+for phase in en legacy post audio media usage setup-en setup-tr; do node test/run.mjs $phase; done
 ```
 
 </details>

@@ -4,6 +4,8 @@ export function startFake() {
   const updates = [];
   const calls = [];
   const rules = [];
+  const stored = new Map();
+  const downloads = [];
   let nextUpdate = 1;
   let nextMessage = 5000;
   let nextThread = 900;
@@ -22,8 +24,10 @@ export function startFake() {
       return send(status, body, headers);
     }
     if (req.url.startsWith("/file/")) {
+      downloads.push(req.url);
+      const wanted = [...stored.values()].find((item) => req.url.endsWith(`/${item.path}`));
       res.writeHead(200);
-      return res.end(Buffer.alloc(2000, 1));
+      return res.end(wanted ? wanted.bytes : Buffer.alloc(2000, 1));
     }
     const match = req.url.match(/^\/bot[^/]+\/(\w+)$/);
     if (!match) return send(404, { ok: false, error_code: 404 });
@@ -59,6 +63,11 @@ export function startFake() {
     if (method === "getWebhookInfo") return send(200, { ok: true, result: { url: "" } });
     if (method === "getChat") return send(200, { ok: true, result: { id: payload.chat_id, type: "supergroup", is_forum: true } });
     if (method === "getChatMember") return send(200, { ok: true, result: { status: "administrator", can_manage_topics: true } });
+    if (method === "getFile" && stored.has(payload.file_id)) {
+      const item = stored.get(payload.file_id);
+      if (item.tooBig) return send(400, { ok: false, error_code: 400, description: "Bad Request: file is too big" });
+      return send(200, { ok: true, result: { file_id: payload.file_id, file_size: item.bytes.length, file_path: item.path } });
+    }
     if (method === "getFile") return send(200, { ok: true, result: { file_id: payload.file_id, file_size: 2000, file_path: `voice/${payload.file_id}.oga` } });
     if (method === "createForumTopic") return send(200, { ok: true, result: { message_thread_id: nextThread++, name: payload.name } });
     if (method === "sendMediaGroup") return send(200, { ok: true, result: payload.media.map(() => ({ message_id: nextMessage++ })) });
@@ -74,6 +83,8 @@ export function startFake() {
         calls,
         rules,
         usage,
+        files: stored,
+        downloads,
         stop() {
           server.closeAllConnections?.();
           server.close();
