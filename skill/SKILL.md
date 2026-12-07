@@ -42,6 +42,13 @@ Good:
 **7 agents closed in my-app, 2 still working in api-server.** I'll report back when they're done.
 ```
 
+## Terminal output
+
+The user reads Telegram, not your terminal. Everything meant for the user goes through `tg post`.
+
+- End each turn with no text in the terminal, or at most one short line such as `posted #612` or `waiting for the agent in my-app`.
+- Never repeat or summarize in the terminal what you posted to Telegram, even when a final reply seems expected.
+
 ## Starting and stopping
 
 - `/telegram`: run `tg manager`.
