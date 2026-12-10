@@ -147,6 +147,16 @@ ln -s "$PWD/skill/tg.mjs" ~/.local/bin/tg
 
 Clone it wherever you keep your code; `<repo>` below means that folder. Make sure `~/.local/bin` is on your `PATH` (`which tg` should print it).
 
+**Windows** (Herdr desktop `hc.exe`, Node 18+): symlinks need admin rights, so use a junction and a small wrapper instead. In PowerShell, from the repo folder:
+
+```powershell
+New-Item -ItemType Directory -Force "$HOME\.claude\skills", "$HOME\.local\bin" | Out-Null
+New-Item -ItemType Junction -Path "$HOME\.claude\skills\telegram" -Target "$PWD\skill"
+Set-Content -Encoding ascii "$HOME\.local\bin\tg.cmd" "@node `"$PWD\skill\tg.mjs`" %*"
+```
+
+Add `%USERPROFILE%\.local\bin` to your `PATH`. On Windows the process list is read with `Get-CimInstance Win32_Process`; voice notes need `whisper-cli` and `ffmpeg` on `PATH` or set through `TG_WHISPER_BIN` / `TG_FFMPEG_BIN`.
+
 #### 4. Connect the bot
 
 Run this **yourself, in your own terminal**:
