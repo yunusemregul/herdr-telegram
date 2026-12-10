@@ -56,7 +56,8 @@ const MEDIA_KEEP_MS = 7 * 24 * 60 * 60 * 1000;
 const MEDIA_GROUP_MS = (process.env.TG_API_BASE && Number(process.env.TG_MEDIA_GROUP_MS)) || 2500;
 const MEDIA_LABEL = { photo: "photo", animation: "GIF", video: "video", document: "file" };
 const WHISPER_BASE_MS = (process.env.TG_API_BASE && Number(process.env.TG_WHISPER_BASE_MS)) || 60000;
-const SHELLS = new Set(["sh", "bash", "zsh", "fish", "dash", "ksh", "tcsh", "nu", "login"]);
+const SHELLS = new Set(["sh", "bash", "zsh", "fish", "dash", "ksh", "tcsh", "nu", "login", "cmd", "powershell", "pwsh"]);
+const WINDOWS = process.platform === "win32";
 const GONE = new Set(["not_found", "finished", "agent_not_found"]);
 const BLOCKED = new Set(["blocked", "agent_blocked"]);
 const ACTIVE = new Set(["working", ...BLOCKED]);
@@ -443,6 +444,7 @@ async function cli(file, args, env, timeout) {
 }
 
 async function processTable() {
+  if (WINDOWS) return windowsProcessTable();
   const result = await run("ps", ["-axo", "pid=,ppid=,lstart="], { env: { ...process.env, LC_ALL: "C" } });
   if (!result.ok) throw new Error("cannot read the process list");
   const table = new Map();
@@ -453,8 +455,22 @@ async function processTable() {
   return table;
 }
 
+// Windows has no ps: read pid, parent pid and creation time from CIM.
+// The creation time is kept as a raw string; it only has to compare equal for the same process.
+async function windowsProcessTable() {
+  const script = "Get-CimInstance Win32_Process | ForEach-Object { '{0} {1} {2}' -f $_.ProcessId, $_.ParentProcessId, $_.CreationDate.ToUniversalTime().ToString('o') }";
+  const result = await run("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script], { timeout: 30000 });
+  if (!result.ok) throw new Error("cannot read the process list");
+  const table = new Map();
+  for (const line of result.stdout.split(/\r?\n/)) {
+    const match = line.match(/^\s*(\d+)\s+(\d+)\s+(\S+)\s*$/);
+    if (match) table.set(Number(match[1]), { parent: Number(match[2]), started: match[3] });
+  }
+  return table;
+}
+
 function isShell(name) {
-  return SHELLS.has(path.basename(name || "").replace(/^-/, ""));
+  return SHELLS.has(path.basename(name || "").replace(/^-/, "").replace(/\.exe$/i, "").toLowerCase());
 }
 
 function cleanTitle(title, max = 60) {
@@ -1324,7 +1340,9 @@ function runTool(file, args, { timeout, signal }) {
     let child;
     const kill = () => {
       try {
-        process.kill(-child.pid, "SIGKILL");
+        // Windows has no process groups; kill the whole tree with taskkill.
+        if (WINDOWS) spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+        else process.kill(-child.pid, "SIGKILL");
       } catch {}
     };
     const onAbort = () => kill();
